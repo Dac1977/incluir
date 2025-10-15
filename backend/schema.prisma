@@ -1,0 +1,78 @@
+// schema.prisma
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Prestacion {
+  id          Int      @id @default(autoincrement())
+  codigo      String   @unique
+  nombre      String
+  descripcion String?
+  precio      Float
+  activa      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relaciones
+  validaciones Validacion[]
+}
+
+model Paciente {
+  id           Int      @id @default(autoincrement())
+  dni          String   @unique
+  nombre       String
+  apellido     String
+  fechaNacimiento DateTime
+  obraSocial   String
+  plan         String?
+  email        String?
+  telefono     String?
+  createdAt    DateTime @default(now())
+  
+  validaciones Validacion[]
+}
+
+model Validacion {
+  id             Int      @id @default(autoincrement())
+  fecha          DateTime @default(now())
+  estado         EstadoValidacion
+  observaciones  String?
+  
+  // Relaciones
+  prestacionId   Int
+  prestacion     Prestacion @relation(fields: [prestacionId], references: [id])
+  
+  pacienteId     Int
+  paciente       Paciente @relation(fields: [pacienteId], references: [id])
+  
+  usuarioId      Int
+  usuario        Usuario @relation(fields: [usuarioId], references: [id])
+}
+
+model Usuario {
+  id       Int    @id @default(autoincrement())
+  email    String @unique
+  password String
+  nombre   String
+  rol      Rol    @default(OPERADOR)
+  
+  validaciones Validacion[]
+}
+
+enum EstadoValidacion {
+  PENDIENTE
+  APROBADA
+  RECHAZADA
+  OBSERVADA
+}
+
+enum Rol {
+  ADMIN
+  OPERADOR
+  AUDITOR
+}
