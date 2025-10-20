@@ -1,5 +1,5 @@
 import { Alert } from 'react-native';
-import { API_URL } from '@env';
+// import { API_URL } from '@env';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 type LoginCredentials = {
@@ -24,7 +24,7 @@ type AuthResponse = {
   user: User;
   token: string;
 };
-
+const API_URL = 'http://192.168.100.23:3000';
 export const login = async ({ email, password }: LoginCredentials): Promise<AuthResponse> => {
   try {
     console.log('Iniciando sesión con credenciales:', { email, password });

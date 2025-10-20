@@ -15,3 +15,24 @@ export interface User {
     userId: string;
     createdAt: string;
   }
+
+  export interface Paciente {
+    id: string;
+    nombre: string;
+    apellido: string;
+    cedula: string;
+    telefono: string;
+    email: string;
+    createdAt: string;
+    updatedAt: string;
+    ubicacion: {
+      lat: number;
+      lng: number;
+    };
+  }
+
+  export interface ValidacionUbicacion {
+    valido: boolean;
+    mensaje: string;
+    distancia?: number;
+  }
