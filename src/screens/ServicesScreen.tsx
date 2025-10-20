@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Alert } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Alert, ActivityIndicator } from 'react-native';
+import { Paciente } from '../types';
+import { validarUbicacionPaciente } from '../services/validation.service';
 
 // Tipo para los servicios
 interface Service {
@@ -9,39 +11,119 @@ interface Service {
   status: 'pending' | 'approved' | 'rejected';
   date: string;
   amount: number;
+  paciente?: Paciente;
 }
 
 export function ServicesScreen() {
   const [services, setServices] = useState<Service[]>([]);
   const [loading, setLoading] = useState(true);
+  const [validatingLocation, setValidatingLocation] = useState<string | null>(null);
 
   // Datos de ejemplo (luego vendrán del backend)
   const mockServices: Service[] = [
-    {
-      id: '1',
-      title: 'Consulta médica general',
-      description: 'Consulta de medicina general con el Dr. Pérez',
-      status: 'pending',
-      date: '2024-01-15',
-      amount: 50000,
-    },
-    {
-      id: '2',
-      title: 'Examen de laboratorio',
-      description: 'Perfil lipídico completo',
-      status: 'approved',
-      date: '2024-01-10',
-      amount: 120000,
-    },
-    {
-      id: '3',
-      title: 'Terapia física',
-      description: 'Sesión de rehabilitación',
-      status: 'rejected',
-      date: '2024-01-08',
-      amount: 80000,
-    },
-  ];
+  {
+    id: '1',
+    title: 'Consulta médica general',
+    description: 'Consulta de medicina general con el Dr. Pérez',
+    status: 'pending',
+    date: '2024-01-15',
+    amount: 50000,
+    paciente: {
+      id: 'pac1',
+      nombre: 'Juan',
+      apellido: 'Pérez',
+      cedula: '12345678',  // Added required field
+      telefono: '3001234567',  // Added required field
+      email: 'juan.perez@example.com',  // Added required field
+      createdAt: new Date().toISOString(),  // Added required field
+      updatedAt: new Date().toISOString(),  // Added required field
+      ubicacion: {
+        lat: 4.7109,
+        lng: -74.0721
+      }
+    }
+  },
+  {
+    id: '2',
+    title: 'Examen de laboratorio',
+    description: 'Perfil lipídico completo',
+    status: 'approved',
+    date: '2024-01-10',
+    amount: 120000,
+    paciente: {
+      id: 'pac2',
+      nombre: 'María',
+      apellido: 'Gómez',
+      cedula: '87654321',
+      telefono: '3109876543',
+      email: 'maria.gomez@example.com',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      ubicacion: {
+        lat: 4.7119,
+        lng: -74.0722
+      }
+    }
+  },
+  {
+    id: '3',
+    title: 'Terapia física',
+    description: 'Sesión de rehabilitación',
+    status: 'rejected',
+    date: '2024-01-08',
+    amount: 80000,
+    paciente: {
+      id: 'pac3',
+      nombre: 'Carlos',
+      apellido: 'Rodríguez',
+      cedula: '11223344',
+      telefono: '3201234567',
+      email: 'carlos.rodriguez@example.com',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      ubicacion: {
+        lat: 4.7129,
+        lng: -74.0731
+      }
+    }
+  }
+];
+  // const mockServices: Service[] = [
+  //   {
+  //   id: '1',
+  //   title: 'Consulta médica general',
+  //   description: 'Consulta de medicina general con el Dr. Pérez',
+  //   status: 'pending',
+  //   date: '2024-01-15',
+  //   amount: 50000,
+  //   paciente: {
+  //     id: 'pac1',
+  //     nombre: 'Juan',
+  //     apellido: 'Pérez',
+  //     // Add other required fields from Paciente interface
+  //     ubicacion: {
+  //       lat: 4.7109,  // Example coordinates (Bogotá, Colombia)
+  //       lng: -74.0721
+  //     }
+  //   }
+  // },
+  //   {
+  //     id: '2',
+  //     title: 'Examen de laboratorio',
+  //     description: 'Perfil lipídico completo',
+  //     status: 'approved',
+  //     date: '2024-01-10',
+  //     amount: 120000,
+  //   },
+  //   {
+  //     id: '3',
+  //     title: 'Terapia física',
+  //     description: 'Sesión de rehabilitación',
+  //     status: 'rejected',
+  //     date: '2024-01-08',
+  //     amount: 80000,
+  //   },
+  // ];
 
   useEffect(() => {
     // Simular carga de datos
@@ -51,15 +133,34 @@ export function ServicesScreen() {
     }, 1000);
   }, []);
 
-  const handleApprove = (serviceId: string) => {
+ const handleApprove = async (serviceId: string) => {
+  const service = services.find(s => s.id === serviceId);
+  
+  if (!service?.paciente?.ubicacion) {
+    Alert.alert('Error', 'No se pudo validar la ubicación del paciente');
+    return;
+  }
+
+  try {
+    setValidatingLocation(serviceId);
+    
+    // Validar ubicación antes de aprobar
+    const resultado = await validarUbicacionPaciente(service.paciente);
+    
+    if (!resultado.valido) {
+      // Mostrar mensaje de error si la ubicación no es válida
+      Alert.alert('Ubicación no válida', resultado.mensaje || 'No estás en la ubicación correcta');
+      return;
+    }
+    
+    // Si la validación es exitosa, mostrar confirmación
     Alert.alert(
-      'Aprobar servicio',
-      '¿Estás seguro de aprobar este servicio?',
+      'Ubicación validada',
+      '¡Estás en la ubicación correcta! ¿Deseas aprobar este servicio?',
       [
         { text: 'Cancelar', style: 'cancel' },
         { 
           text: 'Aprobar', 
-          style: 'default',
           onPress: () => {
             setServices(prev => prev.map(s => 
               s.id === serviceId ? { ...s, status: 'approved' } : s
@@ -69,7 +170,13 @@ export function ServicesScreen() {
         },
       ]
     );
-  };
+  } catch (error) {
+    console.error('Error validando ubicación:', error);
+    Alert.alert('Error', 'No se pudo validar la ubicación. Por favor, inténtalo de nuevo.');
+  } finally {
+    setValidatingLocation(null);
+  }
+};
 
   const handleReject = (serviceId: string) => {
     Alert.alert(
@@ -145,16 +252,24 @@ export function ServicesScreen() {
 
             {service.status === 'pending' && (
               <View style={styles.actionsContainer}>
-                <TouchableOpacity 
-                  style={[styles.actionButton, styles.approveButton]}
-                  onPress={() => handleApprove(service.id)}
-                >
-                  <Text style={styles.actionButtonText}>Aprobar</Text>
-                </TouchableOpacity>
+                {validatingLocation === service.id ? (
+                  <View style={[styles.actionButton, styles.approveButton, styles.loadingButton]}>
+                    <ActivityIndicator color="#fff" />
+                  </View>
+                ) : (
+                  <TouchableOpacity 
+                    style={[styles.actionButton, styles.approveButton]}
+                    onPress={() => handleApprove(service.id)}
+                    disabled={!!validatingLocation}
+                  >
+                    <Text style={styles.actionButtonText}>Validar y Aprobar</Text>
+                  </TouchableOpacity>
+                )}
                 
                 <TouchableOpacity 
                   style={[styles.actionButton, styles.rejectButton]}
                   onPress={() => handleReject(service.id)}
+                  disabled={!!validatingLocation}
                 >
                   <Text style={styles.actionButtonText}>Rechazar</Text>
                 </TouchableOpacity>
@@ -266,10 +381,18 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   actionButton: {
-    flex: 1,
-    padding: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 15,
     borderRadius: 8,
+    marginHorizontal: 5,
+    minWidth: 120,
     alignItems: 'center',
+  },
+  loadingButton: {
+    justifyContent: 'center',
+    minWidth: 120,
+    paddingVertical: 10,
+    marginHorizontal: 5,
   },
   approveButton: {
     backgroundColor: '#10b981',

@@ -12,8 +12,27 @@ const prisma = new PrismaClient();
 const app = express();
 
 // Middlewares
-app.use(cors());
+app.use(cors({
+  origin: [
+    'http://localhost:19006',  // Para Expo Web
+    'exp://192.168.100.23:8081',  // Para Expo Go en Android
+    /.*\.exp\.expo\.dev$/  // Para Expo Go en iOS
+  ],
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization']
+}));
 app.use(express.json());
+// Middleware para logging de peticiones
+app.use((req, res, next) => {
+  console.log(`\n=== Nueva petición ${new Date().toISOString()} ===`);
+  console.log(`Método: ${req.method}`);
+  console.log(`URL: ${req.url}`);
+  console.log('Headers:', req.headers);
+  console.log('Body:', req.body);
+  console.log('==============================\n');
+  next();
+});
 
 // Rutas
 app.use('/api/auth', authRoutes);
@@ -55,9 +74,10 @@ app.use((err: any, req: any, res: any, next: any) => {
 });
 
 // Iniciar servidor
-const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
+const PORT = process.env.PORT ? Number(process.env.PORT) : 3000;
+app.listen(PORT, '0.0.0.0', () => {
   console.log(`🚀 Servidor corriendo en http://localhost:${PORT}`);
+  console.log(`🌍 Accesible desde tu red local en: http://${process.env.HOST || '192.168.100.23'}:${PORT}`);
   console.log(`📋 Rutas disponibles:`);
   console.log(`   GET  /api/test`);
   console.log(`   POST /api/auth/login`);
